@@ -354,7 +354,7 @@
                 <div class="date-box" id="startBox">
                     <h2>⟵ START</h2>
                     <div class="input-row">
-                        <div class="input-group"><label>YEAR</label><input type="number" id="year1" value="2024" min="1" max="9999"></div>
+                        <div class="input-group"><label>YEAR</label><input type="number" id="year1" value="2016" min="1" max="9999"></div>
                         <div class="input-group"><label>MONTH</label><input type="number" id="month1" value="1" min="1" max="12"></div>
                         <div class="input-group"><label>DAY</label><input type="number" id="day1" value="1" min="1" max="31"></div>
                     </div>
@@ -376,7 +376,7 @@
                 <div class="date-box" id="endBox">
                     <h2>END ⟶</h2>
                     <div class="input-row">
-                        <div class="input-group"><label>YEAR</label><input type="number" id="year2" value="2025" min="1" max="9999"></div>
+                        <div class="input-group"><label>YEAR</label><input type="number" id="year2" value="2017" min="1" max="9999"></div>
                         <div class="input-group"><label>MONTH</label><input type="number" id="month2" value="1" min="1" max="12"></div>
                         <div class="input-group"><label>DAY</label><input type="number" id="day2" value="15" min="1" max="31"></div>
                     </div>
@@ -415,265 +415,234 @@
         <div class="spinner"></div>
         <div id="loading-status">crunching numbers ...</div>
     </div>
+<script>
+(function() {
+    // ---------- calendar logic ----------
+    function createCalendar(year, month, targetInputs, containerId, closeAfterSelect = true) {
+        const container = document.getElementById(containerId);
+        if (!container) return container;
+        const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        let currentYear = year, currentMonth = month;
 
-    <script>
-        (function() {
-            // ---------- calendar logic ----------
-            function createCalendar(year, month, targetInputs, containerId, closeAfterSelect = true) {
-                const container = document.getElementById(containerId);
-                if (!container) return container;
-                const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-                let currentYear = year, currentMonth = month;
+        function renderCal() {
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0 = sun
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
-                function renderCal() {
-                    const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0 = sun
-                    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            let html = `<div class="calendar-header">
+                <button id="prevMonthBtn-${containerId}">←</button>
+                <span style="font-weight:800;">${monthNames[currentMonth]} ${currentYear}</span>
+                <button id="nextMonthBtn-${containerId}">→</button>
+            </div><div class="calendar-weekdays">`;
 
-                    let html = `<div class="calendar-header">
-                        <button id="prevMonthBtn-${containerId}">←</button>
-                        <span style="font-weight:800;">${monthNames[currentMonth]} ${currentYear}</span>
-                        <button id="nextMonthBtn-${containerId}">→</button>
-                    </div><div class="calendar-weekdays">`;
+            const weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+            weekdays.forEach(d => html += `<div>${d}</div>`);
+            html += '</div><div class="calendar-days">';
 
-                    const weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-                    weekdays.forEach(d => html += `<div>${d}</div>`);
-                    html += '</div><div class="calendar-days">';
+            for (let i = 0; i < firstDay; i++) html += `<div class="calendar-day empty"></div>`;
 
-                    // empty cells
-                    for (let i = 0; i < firstDay; i++) html += `<div class="calendar-day empty"></div>`;
-
-                    for (let d = 1; d <= daysInMonth; d++) {
-                        const selectedClass = (parseInt(targetInputs.day.value) === d && parseInt(targetInputs.month.value)-1 === currentMonth && parseInt(targetInputs.year.value) === currentYear) ? ' selected' : '';
-                        html += `<div class="calendar-day${selectedClass}" data-day="${d}">${d}</div>`;
-                    }
-                    html += '</div>';
-
-                    container.innerHTML = html;
-
-                    // prev/next with unique IDs
-                    document.getElementById(`prevMonthBtn-${containerId}`)?.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        if (currentMonth === 0) { currentYear--; currentMonth = 11; }
-                        else currentMonth--;
-                        renderCal();
-                    });
-
-                    document.getElementById(`nextMonthBtn-${containerId}`)?.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        if (currentMonth === 11) { currentYear++; currentMonth = 0; }
-                        else currentMonth++;
-                        renderCal();
-                    });
-
-                    // days click
-                    document.querySelectorAll(`#${containerId} .calendar-day:not(.empty)`).forEach(dayDiv => {
-                        dayDiv.addEventListener('click', (e) => {
-                            const dayVal = e.target.dataset.day;
-                            targetInputs.year.value = currentYear;
-                            targetInputs.month.value = currentMonth + 1;  // 1-based
-                            targetInputs.day.value = dayVal;
-
-                            // remove other selections, add class
-                            document.querySelectorAll(`#${containerId} .calendar-day`).forEach(d => d.classList.remove('selected'));
-                            e.target.classList.add('selected');
-
-                            if (closeAfterSelect) {
-                                container.style.display = 'none';
-                            }
-                        });
-                    });
-                }
-                renderCal();
-                return container;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const selectedClass = (parseInt(targetInputs.day.value) === d && parseInt(targetInputs.month.value)-1 === currentMonth && parseInt(targetInputs.year.value) === currentYear) ? ' selected' : '';
+                html += `<div class="calendar-day${selectedClass}" data-day="${d}">${d}</div>`;
             }
+            html += '</div>';
 
-            // get DOM handles
-            const startYear = document.getElementById('year1');
-            const startMonth = document.getElementById('month1');
-            const startDay = document.getElementById('day1');
-            const endYear = document.getElementById('year2');
-            const endMonth = document.getElementById('month2');
-            const endDay = document.getElementById('day2');
+            container.innerHTML = html;
 
-            const startCalBtn = document.getElementById('calendarStartBtn');
-            const endCalBtn = document.getElementById('calendarEndBtn');
-            const startCalContainer = document.getElementById('startCalendarContainer');
-            const endCalContainer = document.getElementById('endCalendarContainer');
+            // prev/next
+            document.getElementById(`prevMonthBtn-${containerId}`)?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (currentMonth === 0) { currentYear--; currentMonth = 11; }
+                else currentMonth--;
+                renderCal();
+            });
 
-            // Initially hide both calendars
+            document.getElementById(`nextMonthBtn-${containerId}`)?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (currentMonth === 11) { currentYear++; currentMonth = 0; }
+                else currentMonth++;
+                renderCal();
+            });
+
+            // day click
+            document.querySelectorAll(`#${containerId} .calendar-day:not(.empty)`).forEach(dayDiv => {
+                dayDiv.addEventListener('click', (e) => {
+                    const dayVal = e.target.dataset.day;
+                    targetInputs.year.value = currentYear;
+                    targetInputs.month.value = currentMonth + 1;  // 1-based
+                    targetInputs.day.value = dayVal;
+
+                    document.querySelectorAll(`#${containerId} .calendar-day`).forEach(d => d.classList.remove('selected'));
+                    e.target.classList.add('selected');
+
+                    if (closeAfterSelect) container.style.display = 'none';
+                });
+            });
+        }
+        renderCal();
+        return container;
+    }
+
+    // DOM handles
+    const startYear = document.getElementById('year1');
+    const startMonth = document.getElementById('month1');
+    const startDay = document.getElementById('day1');
+    const endYear = document.getElementById('year2');
+    const endMonth = document.getElementById('month2');
+    const endDay = document.getElementById('day2');
+
+    const startCalBtn = document.getElementById('calendarStartBtn');
+    const endCalBtn = document.getElementById('calendarEndBtn');
+    const startCalContainer = document.getElementById('startCalendarContainer');
+    const endCalContainer = document.getElementById('endCalendarContainer');
+
+    startCalContainer.style.display = 'none';
+    endCalContainer.style.display = 'none';
+
+    // toggle calendars
+    startCalBtn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (startCalContainer.style.display === 'block') startCalContainer.style.display = 'none';
+        else {
+            let y = parseInt(startYear.value) || 2024;
+            let m = parseInt(startMonth.value) - 1 || 0;
+            startCalContainer.style.display = 'block';
+            createCalendar(y, m, { year: startYear, month: startMonth, day: startDay }, 'startCalendarContainer', true);
+        }
+    });
+
+    endCalBtn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (endCalContainer.style.display === 'block') endCalContainer.style.display = 'none';
+        else {
+            let y = parseInt(endYear.value) || 2025;
+            let m = parseInt(endMonth.value) - 1 || 0;
+            endCalContainer.style.display = 'block';
+            createCalendar(y, m, { year: endYear, month: endMonth, day: endDay }, 'endCalendarContainer', true);
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!startCalBtn.contains(e.target) && !startCalContainer.contains(e.target)) startCalContainer.style.display = 'none';
+        if (!endCalBtn.contains(e.target) && !endCalContainer.contains(e.target)) endCalContainer.style.display = 'none';
+    });
+    startCalContainer.addEventListener('click', e => e.stopPropagation());
+    endCalContainer.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
             startCalContainer.style.display = 'none';
             endCalContainer.style.display = 'none';
+        }
+    });
 
-            // toggle calendar start
-            startCalBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+    // format date for server
+    function formatDateForServer(year, month, day, hour, minute, second, subsecond, subsecondUnit) {
+        return [year, month, day, hour, minute, second, subsecond, subsecondUnit];
+    }
 
-                // hide other calendar (optional – but we keep side-by-side, both can be visible!)
-                // but for better UX we may keep both possible – we just toggle own.
-                // if you prefer only one open, uncomment next line:
-                // endCalContainer.style.display = 'none';
+    // ---------- calculation & server request ----------
+    window.calculateDifference = function() {
+        const btn = document.getElementById('calculate-btn');
+        const panel = document.getElementById('date-input-panel');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('error-message');
+        btn.disabled = true; errorMsg.style.display = 'none';
 
-                if (startCalContainer.style.display === 'block') {
-                    startCalContainer.style.display = 'none';
-                } else {
-                    let y = parseInt(startYear.value) || 2024;
-                    let m = parseInt(startMonth.value) - 1 || 0;
-                    startCalContainer.style.display = 'block';
-                    createCalendar(y, m, { year: startYear, month: startMonth, day: startDay }, 'startCalendarContainer', true);
-                }
-            });
+        try {
+            const getVal = id => parseInt(document.getElementById(id).value);
+            const y1=getVal('year1'), m1=getVal('month1'), d1=getVal('day1');
+            const h1=getVal('hour1'), min1=getVal('minute1'), s1=getVal('second1'), sub1=getVal('subsecond1');
+            const unit1=getVal('subsecondUnit1');
 
-            endCalBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+            const y2=getVal('year2'), m2=getVal('month2'), d2=getVal('day2');
+            const h2=getVal('hour2'), min2=getVal('minute2'), s2=getVal('second2'), sub2=getVal('subsecond2');
+            const unit2=getVal('subsecondUnit2');
 
-                // startCalContainer.style.display = 'none';  // (optional)
+            if ([y1,m1,d1,h1,min1,s1,sub1,y2,m2,d2,h2,min2,s2,sub2].some(isNaN))
+                throw new Error('invalid number');
 
-                if (endCalContainer.style.display === 'block') {
-                    endCalContainer.style.display = 'none';
-                } else {
-                    let y = parseInt(endYear.value) || 2025;
-                    let m = parseInt(endMonth.value) - 1 || 0;
-                    endCalContainer.style.display = 'block';
-                    createCalendar(y, m, { year: endYear, month: endMonth, day: endDay }, 'endCalendarContainer', true);
-                }
-            });
+            if (m1<1||m1>12||m2<1||m2>12||d1<1||d1>31||d2<1||d2>31||h1<0||h1>23||h2<0||h2>23)
+                throw new Error('date out of range');
 
-            // close calendars if click outside panel (but keeping them inside side area)
-            document.addEventListener('click', (e) => {
-                // Check if click is outside start calendar and its button
-                if (!startCalBtn.contains(e.target) &&
-                    !startCalContainer.contains(e.target) &&
-                    startCalContainer.style.display === 'block') {
-                    startCalContainer.style.display = 'none';
-                }
+            const date1_formatted = formatDateForServer(y1,m1,d1,h1,min1,s1,sub1,unit1);
+            const date2_formatted = formatDateForServer(y2,m2,d2,h2,min2,s2,sub2,unit2);
 
-                // Check if click is outside end calendar and its button
-                if (!endCalBtn.contains(e.target) &&
-                    !endCalContainer.contains(e.target) &&
-                    endCalContainer.style.display === 'block') {
-                    endCalContainer.style.display = 'none';
-                }
-            });
+            console.log('Formatted date 1:', date1_formatted);
+            console.log('Formatted date 2:', date2_formatted);
 
-            // Prevent calendar container clicks from bubbling to document
-            startCalContainer.addEventListener('click', (e) => e.stopPropagation());
-            endCalContainer.addEventListener('click', (e) => e.stopPropagation());
+            loading.classList.add('active');
+            document.getElementById('loading-status').innerText = 'sending to server...';
 
-            // Escape key closes both
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    startCalContainer.style.display = 'none';
-                    endCalContainer.style.display = 'none';
-                }
-            });
+            fetch('http://localhost:8000/calculate', {
+                method:'POST',
+                headers:{ 'Content-Type':'application/json' },
+                body: JSON.stringify({ date1_formatted, date2_formatted })
+            })
+            .then(res => {
+                if(!res.ok) throw new Error(`Server responded with status: ${res.status}`);
+                return res.json();
+            })
+            .then(data => {
+    document.getElementById('loading-status').innerText = 'processing result...';
+    if (data.error) throw new Error(data.error);
 
-            // ---------- Helper function to format date ----------
-            function formatDateForServer(year, month, day, hour, minute, second, subsecond, subsecondUnit) {
-                return [year, month, day, hour, minute, second, subsecond, subsecondUnit];
-            }
+    // Use server-provided values
+    const timeDiffS = data.difference;               // timediffz result
+    const timeDiffW = data.datetime_difference;     // datetime delta in days
+    const date1 = data.date1;                        // ISO string
+    const date2 = data.date2;
 
-            // ---------- calculation & server request ----------
-            window.calculateDifference = function() {
-                const btn = document.getElementById('calculate-btn');
-                const panel = document.getElementById('date-input-panel');
-                const loading = document.getElementById('loading');
-                const errorMsg = document.getElementById('error-message');
-                btn.disabled = true;
-                errorMsg.style.display = 'none';
+    // Store them in localStorage
+    localStorage.setItem('timeDifference', timeDiffS);
+    localStorage.setItem('datetime_difference', timeDiffW);
+    localStorage.setItem('date1', JSON.stringify(date1_formatted));
+localStorage.setItem('date2', JSON.stringify(date2_formatted));
 
-                try {
-                    function getVal(id) { return parseInt(document.getElementById(id).value); }
-                    function getSelectVal(id) { return parseInt(document.getElementById(id).value); }
+    document.getElementById('loading-status').innerText = '🌟 launching visualization...';
+                setTimeout(() => {
+                    panel.classList.add('hidden');
+                    const script = document.createElement('script');
+                    script.type = 'module';
+                    script.src = './main.js';
 
-                    const y1 = getVal('year1'), m1 = getVal('month1'), d1 = getVal('day1');
-                    const h1 = getVal('hour1'), min1 = getVal('minute1'), s1 = getVal('second1'), sub1 = getVal('subsecond1');
-                    const unit1 = getSelectVal('subsecondUnit1');
+                    script.onload = () => {
+                        loading.classList.remove('active');
+                        panel.style.display = 'none';
+                        console.log('visualization started with result:', data.difference);
+                    };
 
-                    const y2 = getVal('year2'), m2 = getVal('month2'), d2 = getVal('day2');
-                    const h2 = getVal('hour2'), min2 = getVal('minute2'), s2 = getVal('second2'), sub2 = getVal('subsecond2');
-                    const unit2 = getSelectVal('subsecondUnit2');
-
-                    if ([y1,m1,d1,h1,min1,s1,sub1, y2,m2,d2,h2,min2,s2,sub2].some(isNaN))
-                        throw new Error('invalid number');
-
-                    if (m1<1||m1>12||m2<1||m2>12||d1<1||d1>31||d2<1||d2>31||h1<0||h1>23||h2<0||h2>23)
-                        throw new Error('date out of range');
-
-                    const date1_formatted = formatDateForServer(y1, m1, d1, h1, min1, s1, sub1, unit1);
-                    const date2_formatted = formatDateForServer(y2, m2, d2, h2, min2, s2, sub2, unit2);
-
-                    console.log('Formatted date 1:', date1_formatted);
-                    console.log('Formatted date 2:', date2_formatted);
-
-                    loading.classList.add('active');
-                    document.getElementById('loading-status').innerText = 'sending to server...';
-
-                    fetch('http://localhost:8000/calculate', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ date1_formatted, date2_formatted })
-                    })
-                    .then(response => {
-                        if (!response.ok) throw new Error(`Server responded with status: ${response.status}`);
-                        return response.json();
-                    })
-                    .then(data => {
-                        document.getElementById('loading-status').innerText = 'processing result...';
-                        if (data.error) throw new Error(data.error);
-
-                        const diffString = data.difference;
-                        localStorage.setItem('timeDifference', diffString);
-                        localStorage.setItem('date1', JSON.stringify(date1_formatted));
-                        localStorage.setItem('date2', JSON.stringify(date2_formatted));
-
-                        document.getElementById('loading-status').innerText = '🌟 launching visualization...';
-
-                        setTimeout(() => {
-                            panel.classList.add('hidden');
-                            const script = document.createElement('script');
-                            script.type = 'module';
-                            script.src = './main.js';
-
-                            script.onload = () => {
-                                loading.classList.remove('active');
-                                panel.style.display = 'none';
-                                console.log('visualization started with result:', diffString);
-                            };
-
-                            script.onerror = () => {
-                                console.error('Failed to load main.js');
-                                errorMsg.textContent = `main.js not found – but calculation worked! Result: ${diffString}`;
-                                errorMsg.style.display = 'block';
-                                btn.disabled = false;
-                                panel.classList.remove('hidden');
-                                loading.classList.remove('active');
-                                panel.style.display = 'block';
-                            };
-
-                            document.body.appendChild(script);
-                        }, 1500);
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        errorMsg.textContent = 'Server error: ' + error.message;
+                    script.onerror = () => {
+                        console.error('Failed to load main.js');
+                        errorMsg.textContent = `main.js not found – but calculation worked! Result: ${data.difference}`;
                         errorMsg.style.display = 'block';
                         btn.disabled = false;
+                        panel.classList.remove('hidden');
                         loading.classList.remove('active');
-                    });
+                        panel.style.display = 'block';
+                    };
 
-                } catch (e) {
-                    errorMsg.textContent = 'Error: ' + e.message;
-                    errorMsg.style.display = 'block';
-                    btn.disabled = false;
-                    loading.classList.remove('active');
-                }
-            };
+                    document.body.appendChild(script);
+                },1500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                errorMsg.textContent = 'Server error: ' + error.message;
+                errorMsg.style.display = 'block';
+                btn.disabled = false;
+                loading.classList.remove('active');
+            });
 
-            document.getElementById('calculate-btn').addEventListener('click', calculateDifference);
-        })();
-    </script>
+        } catch(e) {
+            errorMsg.textContent = 'Error: ' + e.message;
+            errorMsg.style.display = 'block';
+            btn.disabled = false;
+            loading.classList.remove('active');
+        }
+    };
+
+    document.getElementById('calculate-btn').addEventListener('click', calculateDifference);
+
+})();
+</script>
     <script> window.calculateDifference = window.calculateDifference || function(){}; </script>
 </body>
 </html>

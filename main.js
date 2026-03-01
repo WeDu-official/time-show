@@ -305,37 +305,38 @@ if (elapsed > 50 && elapsed <= 70) {
         const progress = Math.min(1, (elapsed - 50) / 20);
 
         if (progress < 0.5) {
-            const subProgress = progress / 0.5;
-            const eased = 1 - Math.pow(1 - subProgress, 2);
+    const subProgress = progress / 0.5;
+    const eased = 1 - Math.pow(1 - subProgress, 2);
 
-            const startDistance = 100;
-            const endDistance = 5000;
-            const distance = startDistance + (endDistance - startDistance) * eased;
+    const startDistance = 100;
+    const endDistance = 20000; // This is fine
+    const distance = startDistance + (endDistance - startDistance) * eased;
 
-            const angle = Math.PI / 3;
-            const height = distance * Math.sin(angle) * 0.5;
-            const horizontal = distance * Math.cos(angle);
+    const angle = Math.PI / 3;
+    const height = distance * Math.sin(angle) * 0.5;
+    const horizontal = distance * Math.cos(angle);
 
-            camera.position.x = horizontal * Math.cos(progress * Math.PI);
-            camera.position.y = height;
-            camera.position.z = horizontal * Math.sin(progress * Math.PI);
+    // Change this line - use subProgress instead of progress, and multiply by 2*PI for full rotation
+    camera.position.x = horizontal * Math.cos(subProgress * Math.PI * 2);
+    camera.position.y = height;
+    camera.position.z = horizontal * Math.sin(subProgress * Math.PI * 2);
 
-            const earthShrinkFactor = Math.max(0.05, 1 - eased * 1.2);
-            earth.scale.setScalar(earthShrinkFactor);
+    const earthShrinkFactor = Math.max(0.05, 1 - eased * 1.2);
+    earth.scale.setScalar(earthShrinkFactor);
 
-            const sunShrinkFactor = Math.max(0.15, 2 - eased * 1.8);
-            sun.scale.setScalar(sunShrinkFactor);
+    const sunShrinkFactor = Math.max(0.001, 2 - eased * 1.99); // Start larger (3), end smaller (0.001)
+    sun.scale.setScalar(sunShrinkFactor);
 
-            const fadeOut = 1 - eased;
-            if (orbitLine.material) {
-                orbitLine.material.opacity = fadeOut;
-                orbitLine.material.transparent = true;
-            }
-            starsMesh.material.opacity = fadeOut;
-            starsMesh.material.transparent = true;
+    const fadeOut = 1 - eased;
+    if (orbitLine.material) {
+        orbitLine.material.opacity = fadeOut;
+        orbitLine.material.transparent = true;
+    }
+    starsMesh.material.opacity = fadeOut;
+    starsMesh.material.transparent = true;
 
-            controls.target.lerpVectors(earth.position.clone(), new THREE.Vector3(0, 0, 0), eased);}
-    
+    controls.target.lerpVectors(earth.position.clone(), new THREE.Vector3(0, 0, 0), eased);
+}
     // Between 0.5 and 0.6 - your existing math elements setup
     else if (progress < 0.6) {
         if (!mathElements) {
@@ -433,7 +434,8 @@ if (elapsed > 50 && elapsed <= 70) {
 
     if (!missionOverScreen) {
     // Get the time difference data from localStorage
-    const timeDiff = localStorage.getItem('timeDifference');
+    const timeDiffS = localStorage.getItem('timeDifference');
+    const timeDiffW = localStorage.getItem('datetime_difference');
     const date1Str = localStorage.getItem('date1');
     const date2Str = localStorage.getItem('date2');
 
@@ -473,77 +475,44 @@ if (elapsed > 50 && elapsed <= 70) {
     // Set plain black background
     scene.background = new THREE.Color(0x000000);
 
-    // Format the decimal number into a readable time difference
-    function formatTimeDifference(decimalYears) {
-        if (!decimalYears || decimalYears === '365 days 23 hours 59 minutes (mock result - timediffz module not found)') {
-            return decimalYears || '365 days';
-        }
-        
-        const years = Math.floor(decimalYears);
-        const remainingYears = decimalYears - years;
-        
-        const daysInYear = 365.2425; // Average days per year accounting for leap years
-        const totalDays = remainingYears * daysInYear;
-        const days = Math.floor(totalDays);
-        
-        const remainingDays = totalDays - days;
-        const totalHours = remainingDays * 24;
-        const hours = Math.floor(totalHours);
-        
-        const remainingHours = totalHours - hours;
-        const totalMinutes = remainingHours * 60;
-        const minutes = Math.floor(totalMinutes);
-        
-        const remainingMinutes = totalMinutes - minutes;
-        const totalSeconds = remainingMinutes * 60;
-        const seconds = Math.floor(totalSeconds);
-        
-        let result = [];
-        if (years > 0) result.push(`${years} year${years > 1 ? 's' : ''}`);
-        if (days > 0) result.push(`${days} day${days > 1 ? 's' : ''}`);
-        if (hours > 0) result.push(`${hours} hour${hours > 1 ? 's' : ''}`);
-        if (minutes > 0) result.push(`${minutes} minute${minutes > 1 ? 's' : ''}`);
-        if (seconds > 0) result.push(`${seconds} second${seconds > 1 ? 's' : ''}`);
-        
-        return result.join(' ') || '0 seconds';
-    }
-
     // Display the time difference
     const diffDiv = document.createElement('div');
-    diffDiv.style.position = 'fixed';
-    diffDiv.style.top = '50%';
-    diffDiv.style.left = '50%';
-    diffDiv.style.transform = 'translate(-50%, -50%)';
-    diffDiv.style.color = '#00ff88';
-    diffDiv.style.fontSize = '48px';
-    diffDiv.style.fontFamily = 'Arial, sans-serif';
-    diffDiv.style.textAlign = 'center';
-    diffDiv.style.zIndex = '2000';
-    diffDiv.style.textShadow = '0 0 20px #00ff88';
-    diffDiv.style.backgroundColor = 'rgba(0,0,0,0.8)';
-    diffDiv.style.padding = '40px';
-    diffDiv.style.borderRadius = '20px';
-    diffDiv.style.border = '2px solid #00ff88';
+diffDiv.style.cssText = `
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #00ff88;
+  font-size: 48px;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  z-index: 2000;
+  text-shadow: 0 0 20px #00ff88;
+  background-color: rgba(0,0,0,0.8);
+  padding: 40px;
+  border-radius: 20px;
+  border: 2px solid #00ff88;
+`;
 
-    // Format dates for display
-    function formatDisplayDate(dateArray) {
-        if (!dateArray || dateArray.length < 7) return 'Invalid date';
-        const [y, m, d, h, mi, s] = dateArray;
-        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')} ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
+function formatDisplayDate(dateArray) {
+    if (!dateArray || dateArray.length < 7) return 'Invalid date';
+    const [y, m, d, h, mi, s, sub] = dateArray;
+    return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')} ` +
+           `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}:${String(s).padStart(2,'0')}.${sub}`;
+}
 
-    const formattedDiff = formatTimeDifference(timeDiff);
-    
-    diffDiv.innerHTML = `
-        <div style="font-size: 24px; margin-bottom: 20px; color: #888;">TIME DIFFERENCE</div>
-        <div style="font-size: 72px; margin: 20px; color: #00ff88; line-height: 1.2;">${formattedDiff}</div>
-        <div style="font-size: 18px; margin-top: 40px; color: #aaa;">
-            <div>${formatDisplayDate(date1)}</div>
-            <div style="margin: 10px 0;">↓</div>
-            <div>${formatDisplayDate(date2)}</div>
-        </div>
-    `;
-    document.body.appendChild(diffDiv);
+diffDiv.innerHTML = `
+  <div style="font-size:24px; margin-bottom:20px; color:#888;">TIME DIFFERENCE</div>
+  <div style="font-size:48px; margin:20px; color:#00ff88; line-height:1.2;">${Number(timeDiffS)} days - via Timediffz</div>
+  <div style="font-size:48px; margin:20px; color:#00ff88; line-height:1.2;">${Number(timeDiffW)} days - via Datetime</div>
+  <div style="font-size:18px; margin-top:40px; color:#aaa;">
+    <div>${formatDisplayDate(date1)}</div>
+    <div style="margin:10px 0;">↓</div>
+    <div>${formatDisplayDate(date2)}</div>
+  </div>
+`;
+
+document.body.appendChild(diffDiv);
 
     missionOverScreen = true;
 }

@@ -1,5 +1,6 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json
+from timediffz.timediffz import cddays, cdseconds
 import urllib.parse
 from decimal import Decimal
 from fractionalstd2inner.fractionals import Fraction
@@ -35,28 +36,36 @@ class SimpleHandler(BaseHTTPRequestHandler):
                 
                 if not date1_formatted or not date2_formatted:
                     raise ValueError("Missing date data")
-                
+                from datetime import datetime, timedelta
+                def to_datetime(date_arr):
+                    y, m, d, h, minute, s, subsec, unitsubsec = date_arr
+                    # Convert subsecond to microseconds
+                    microseconds = int(subsec * (1_000_000 / unitsubsec))
+                    return datetime(y, m, d, h, minute, s, microseconds)
+                # Example dates
+                dt1 = to_datetime(date1_formatted)
+                dt2 = to_datetime(date2_formatted)
+                difference_datetime = dt2 - dt1
                 # Try to import and run pdiff
-                try:
-                    from timediffz.timediffz import cdyears
-                    result = Fraction(cdyears(date1_formatted, date2_formatted)).to_decimal()
-                except ImportError:
-                    # If module not found, return a mock result for testing
-                    result = "365 days 23 hours 59 minutes (mock result - timediffz module not found)"
-                    print("Warning: timediffz module not found, using mock result")
-                
-                print(f"Result: {result}")
-                
-                # Send JSON response with custom encoder
+                result = Fraction(cddays(date1_formatted, date2_formatted,count_ls_param=False)).to_decimal()
+                # Use the custom encoder to handle Decimal objects
+                response_data = {
+                    "difference": result,
+                    "datetime_difference": difference_datetime.total_seconds()/86400,
+                    "date1": date1_formatted,
+                    "date2": date2_formatted
+                }
+
+                response = json.dumps(response_data, cls=DecimalEncoder)
+
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
-                
-                # Use the custom encoder to handle Decimal objects
-                response = json.dumps({'difference': result}, cls=DecimalEncoder)
-                self.wfile.write(response.encode())
-                
+
+                self.wfile.write(response.encode('utf-8'))
+                return
+
             except Exception as e:
                 print(f"Error: {e}")
                 # Send 200 even on error to avoid HTTP error page
